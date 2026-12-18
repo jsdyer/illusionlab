@@ -1,40 +1,275 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="en-CA" data-theme="lagoon">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
+  <meta name="referrer" content="no-referrer">
+  <title>Forced Perspective Photography Planner · CoolCode</title>
+  <link rel="icon" href="./lens.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
+  <a class="skip" href="#main">Skip to planner</a>
+  <header>
+    <a href="https://coolcode.ca/">← CoolCode.ca</a>
+    <nav aria-label="Illusion Lab"><a href="#card">Shot card</a><a href="#method">How it works</a></nav>
+  </header>
   <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
+    <div class="mast">
+      <div class="lockup"><img src="./lens.svg" alt="" width="60" height="60"><h1>{{TITLE}}</h1></div>
+      <div class="intro"><p>Plan a forced perspective photo. Change the distance between the lens and each subject to play with scale.</p>
+        {{COMMITMENTS}}
       </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
+    </div>
+    <noscript><p>Enable JavaScript for the interactive diagrams. To try the photograph by hand, see the worked example below.</p></noscript>
+    <p id="loading" role="status">Preparing your shot…</p>
+    <section id="planner" aria-label="Plan your photograph" hidden>
+      <div class="scenes">
+        <span class="eyebrow">Try a scene</span>
+        <div id="presets" role="group" aria-label="Example setups"></div>
+        <button type="button" id="reset">Reset scene</button>
+      </div>
+      <div class="desk">
+        <div id="preview" class="viewer">
+          <div class="strip">
+            <div class="view-tabs" role="group" aria-label="View">
+              <button id="camera" aria-pressed="true">Camera</button><button id="side" aria-pressed="false">Side view</button>
+            </div>
+            <label class="guides"><input type="checkbox" id="guides"> Guides</label>
+          </div>
+          <div class="art">
+            <svg id="photo" role="img" aria-label="Camera view" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sky" x2="0" y2="1">
+                  <stop stop-color="#50b5c8"/><stop offset=".64" stop-color="#b8e6dc"/><stop offset="1" stop-color="#ffcb90"/>
+                </linearGradient>
+                <linearGradient id="ocean" x2="0" y2="1">
+                  <stop stop-color="#50c2ba"/><stop offset="1" stop-color="#175575"/>
+                </linearGradient>
+                <g id="pine"><path d="M-2 0v-12h-18l8-17h-4l9-17h-4L0-72 11-46H7l9 17h-4l8 17H2V0z"/></g>
+                <g id="coast-subject">
+                  <path fill="#15354b" d="M-.4-100h.8v5h-.8zM-8-91 0-97l8 6Z"/>
+                  <path fill="#f44c32" d="M-7-91 0-97v6Z"/>
+                  <path fill="#fcdf77" stroke="#16354b" stroke-width="1.2" d="M-5.5-91h11v9h-11z"/>
+                  <path d="M-2-91v9m4-9v9m-12-4v5M-7-86v5m14-5v5m3-5v5m-20-5h20" stroke="#15354b" fill="none" stroke-width=".7"/>
+                  <path fill="#173547" d="M-11-82h22v3h-22z"/>
+                  <path fill="#fcf5db" d="M-7-79H7L15 0H-15z"/>
+                  <path fill="#f75838" d="M-7-79H7l1.5 15h-17zm-3 30h20l1.5 15h-23zm-3 30h26L15 0H-15z"/>
+                  <path fill="#182e4b" fill-opacity=".19" d="M.5-79H7L15 0H2z"/>
+                  <path fill="#143448" d="M-2-60h3v6h-3zm0 31h3v6h-3zm-1 29v-11a3 3 0 0 1 6 0V0zM-17-2h34v2h-34z"/>
+                </g>
+                <g id="coast-prop">
+                  <path fill="#ca6646" d="M-40 7q36-19 55-10l17 4-51 18Z"/>
+                  <path fill="#fa9e69" d="M-73 9Q-60 14-50 7L-31-4q17-3 13 4h64q7 2 2 7L19 20Q-3 31-26 31h-25l-25 8z"/>
+                  <path fill="#ffca91" d="M-35 0h81q6 2 3 6L4 8l-22-1-19-3Z"/>
+                  <path fill="#d7704f" d="M-56 25q44 6 79-7L4 28q-13 5-47 4l-15 4Z"/>
+                  <path fill="none" stroke="#b95740" stroke-width="1.2" d="M-25 13Q-17 13-11 7m-26 16q8-10 18-10M7 12l34-3"/>
+                  <path fill="#193a4c" d="M-54 2l7 38-390 170v-148z"/>
+                  <path fill="#f2593e" d="M-80 5l26-6 9 41-26 10z"/>
+                  <path fill="none" stroke="#ffad6d" stroke-width="1.3" d="M-75 6l10 40M-69 4l9 40m-4-42 9 40m-3-41 9 39"/>
+                </g>
+                <g id="hiker-subject">
+                  <path fill="#142f47" d="M-12-1l4-47h16L18-2l-7 2-10-31L-5 0h-12v-2zm-6-64c0-13 10-11 14-8l3 22-17 2Z"/>
+                  <path fill="#f85d36" d="M-9-76q10-5 18 0l12 10 8-15 6 4-10 22q-2 3-6 1l-9-7 2 19h-23l1-20-10 23-6-3z"/>
+                  <path fill="#ffc283" d="M-6-89h14v8l-4 6h-8zM30-80l3-8 5 2-3 9-6-3m-55 38-1 7 5 1 2-6z"/>
+                  <path fill="#122f40" d="M-7-90h15v4h-6l-2 3v3h-6z"/>
+                  <path fill="#ffc34b" d="M-10-88Q-10-100 0-100Q9-100 9-88Z"/>
+                  <path stroke="#ffc34b" d="M-10-89h22" stroke-width="3"/>
+                </g>
+                <g id="hiker-prop">
+                  <path fill="none" stroke="#f7a32c" stroke-width="12" d="M40 15q49-9 35 29-6 17-35 20z"/>
+                  <path fill="#ffcd53" d="M-50 0h100v58q0 20-19 21h-62q-19-2-19-21Z"/>
+                  <path fill="#e8832e" d="M-50 0h18v52q2 25 21 27h-20q-19-2-19-21Z"/>
+                  <path fill="#fff8dd" d="M-50 0h100v6h-100z"/>
+                  <path fill="#173b4e" d="M-30 57 0 20l9 14 6-6 17 29z"/>
+                  <path fill="#fff8dd" d="M0 20 11 37 1 34l-6 4-4-7z"/>
+                </g>
+                <g id="tree-subject">
+                  <path fill="#6e3a23" d="M-3 0v-38h6V0z"/>
+                  <path fill="#12394a" d="M0-100 19-63H12l15 23h-9l17 24h-70l17-24h-9l15-23h-7Z"/>
+                  <path fill="#177068" d="M0-100v84h-35l17-24h-9l15-23h-7z"/>
+                  <path fill="#69d0a6" d="M0-100-5-74l-12 7zM-10-61l-3 13-13 7z"/>
+                </g>
+                <g id="tree-prop">
+                  <rect x="-50" width="100" height="16" fill="#ee552e" rx="2"/>
+                  <path d="M-50 4h97v9h-97" fill="#ffeabd"/>
+                  <rect x="-46" y="16" width="97" height="19" fill="#1f344b" rx="3"/>
+                  <path d="M51 20h-87v11h87" fill="#ffdfa2"/>
+                  <path d="M-25 20h10v20l-5-5-5 5Z" fill="#ec532d"/>
+                </g>
+                <g id="custom-subject">
+                  <path fill="#16354b" d="M-12 0v-100h24V0z"/>
+                  <path fill="#387687" d="M-12 0v-100H2V0z"/>
+                </g>
+                <g id="custom-prop">
+                  <path fill="#fc7342" d="M-50 0h100v32h-100z"/>
+                  <path fill="#ffb95d" d="M-50 0h70v32h-70z"/>
+                </g>
+              </defs>
+              <rect width="900" height="360" fill="url(#sky)"/>
+              <circle cx="673" cy="156" r="88" fill="#ffe483"/>
+              <g fill="#fff2d1">
+                <path d="M-35 114h84q24-29 57-20 38-66 92-1 45-3 50 21h57q12 0 15 7H-35z"/>
+                <path d="M606 176h74q11-20 46-18 24-43 76-14 32-1 41 17h57v22H606z"/>
+              </g>
+              <path fill="#3b8e9c" d="M0 236l102-63 61 28 90-46 126 76 34-15 91 32 48-29 61 11 49-25 75 21 85-37 78 15v97H0Z"/>
+              <path fill="#226470" d="M0 217l114 10 65 30 76-12 77 14 54 20 78-17 55 8 63-31 50 27 107-17 62-38 99 15v74H0Z"/>
+              <g fill="#123f50">
+                <path d="M0 211l117 36 70 34 124 19H0zm900 12-159 39-117 38h276z"/>
+                <use href="#pine" x="20" y="230"/><use href="#pine" x="53" y="246"/><use href="#pine" x="92" y="256"/><use href="#pine" x="118" y="270"/>
+                <use href="#pine" x="799" y="266"/><use href="#pine" x="826" y="257"/><use href="#pine" x="873" y="252"/>
+              </g>
+              <path d="M301 160q13-6 20 7 14-14 28-8M345 122q9-4 15 5 10-8 16-5M734 99q11-6 20 8 12-13 23-9" fill="none" stroke="#16384d" stroke-linecap="round" stroke-width="4"/>
+              <path fill="url(#ocean)" d="M0 300h900v300H0z"/>
+              <path stroke="#9de3c8" stroke-linecap="round" stroke-width="5" d="M0 309h173m19 0h27m549-1h132M50 365h163m32 0h41M764 411h150M88 452h186M707 355h89M192 527h64m398-54h220m-34 36h70" opacity=".65"/>
+              <path stroke="#ffda71" stroke-width="6" stroke-linecap="round" d="M635 313h76m-60 12h41m-63 13h58m14 0h34m-76 14h51m-103 16h87m-30 19h80m-111 31h75M680 442h30m-104 16h66m-14 28h66m-91 25h44" opacity=".84"/>
+              <path fill="#143949" d="M0 556l108-29 61 23 100 13 78 37H0zm900-41-103-13-43 43-119 55h265z"/>
+              <path fill="#276779" d="M0 556l108-29-18 39zm797-54 103 13v50l-95-29-51 9z"/>
+              <g id="subjects"><use id="scene-subject"/><use id="scene-prop"/></g>
+              <g id="marks" visibility="hidden" fill="none" stroke="#142b3c" stroke-width="3">
+                <path id="span" stroke="#ffed8c" stroke-width="6"/>
+                <path id="rise" stroke="#fff" stroke-width="6"/>
+                <path id="outline" stroke-dasharray="8 7"/>
+              </g>
+              <path d="M61 32H32v29m807-29h29v29M32 539v29h29m778 0h29v-29" fill="none" stroke="#fff" stroke-width="5"/>
+            </svg>
+            <svg id="diagram" aria-label="Side view" role="img" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg" hidden>
+              <defs>
+                <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M32 0H0V32" stroke="#8cc2be" fill="none" opacity=".22"/>
+                </pattern>
+              </defs>
+              <path fill="#10384a" d="M0 0h900v600H0z"/>
+              <path fill="url(#grid)" d="M0 0h900v600H0z"/>
+              <g font-family="system-ui,sans-serif" font-weight="650" font-size="28" fill="#fff9d8">
+                <text x="40" y="56">Side view · spacing compressed</text>
+                <g stroke-width="3" fill="none">
+                  <path id="ground" stroke="#87b1bc" stroke-dasharray="2 8"/>
+                  <path id="centre" stroke="#fff9d8" stroke-dasharray="8 8"/>
+                  <path id="ray-top" stroke="#84eed9" stroke-dasharray="14 7"/>
+                  <path id="ray-base" stroke="#ffc659" stroke-width="5"/>
+                </g>
+                <g id="tripod">
+                  <rect x="-60" y="-24" width="57" height="48" rx="7" fill="#fff9d8"/>
+                  <circle cx="-31" r="14" fill="#163648"/><path d="M-3-10 13-18V18L-3 10Z"/>
+                  <circle cx="13" r="7" fill="#ffc659"/>
+                </g>
+                <path id="plan-far" stroke="#84eed9" stroke-width="12"/>
+                <g id="plan-near">
+                  <path d="M-43 0H43v17h-86z" fill="#ff804e"/>
+                  <circle r="9" fill="#ffc659"/>
+                </g>
+                <text x="88" y="483" text-anchor="middle">Lens</text>
+                <text x="370" y="483" text-anchor="middle" fill="#ffac72">Prop</text>
+                <text x="765" y="483" text-anchor="middle" fill="#84eed9">Subject</text>
+                <text id="side-near" x="370" y="523" text-anchor="middle"></text>
+                <text id="side-far" x="765" y="523" text-anchor="middle"></text>
+                <text x="450" y="574" text-anchor="middle" font-size="24" fill="#ffdc88">Gold line · align the prop edge with the subject’s base</text>
+              </g>
+            </svg>
+            <div id="invalid" hidden>Check the measurements to see your composition.</div>
+          </div>
+          <label class="range"><span>Prop closer</span><input type="range" id="move" min="0" max="1000" step="1" aria-label="Move the prop closer or farther"><span>Farther</span><strong id="near-live"></strong></label>
+          <div class="reading" role="status" aria-atomic="true">
+            <div><strong id="ratio"></strong><span>Height ÷ width in photo</span></div>
+            <div><strong id="edge"></strong><span>Prop edge above ground</span></div>
+            <div><strong id="angle"></strong><span>Angle to edge</span></div>
+          </div>
+          <p id="framing"></p>
+        </div>
+        <div class="settings">
+          <div class="row"><h2 id="shot-title">Scene</h2><button id="units" aria-label="Change measurement units">Use ft/in</button></div>
+          <p class="tip" id="instruction"></p>
+          <form id="measures" novalidate>
+            <fieldset>
+              <legend><b>1</b> Near prop</legend>
+              <div class="pair">
+                <label><span id="prop-name">Width</span> <span data-unit="width"></span><input type="number" step="any" id="width" required inputmode="decimal"></label>
+                <label>Prop distance <span data-unit="near"></span><input type="number" step="any" id="near" required inputmode="decimal"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend><b>2</b> Far subject</legend>
+              <div class="pair">
+                <label><span id="subject-name">Height</span> <span data-unit="height"></span><input type="number" id="height" step="any" required inputmode="decimal"></label>
+                <label>Far distance <span data-unit="far"></span><input type="number" id="far" step="any" required inputmode="decimal"></label>
+              </div>
+            </fieldset>
+            <div class="solve">
+              <label for="goal">Target ratio (×)</label>
+              <input type="number" id="goal" required min=".1" max="8" step="any" inputmode="decimal">
+              <button id="match-near" type="button">Move prop</button>
+              <button id="match-far" type="button">Move subject</button>
+              <p id="hint">Enter 1 for equal lengths. Choose which distance to change.</p>
+            </div>
+            <p id="error" role="alert" hidden></p>
+            <fieldset class="lens">
+              <legend><b>3</b> Camera &amp; ground</legend>
+              <div class="pair">
+                <label>Lens height <span data-unit="eye"></span><input type="number" id="eye" required step="any" inputmode="decimal"></label>
+                <label>Far base <span data-unit="base"></span><input type="number" id="base" step="any" required aria-describedby="base-tip"></label>
+              </div>
+              <p id="base-tip">Enter 0 for level ground or use a minus sign for a lower base.</p>
+              <label for="zoom" class="row">Focal length · 35 mm equivalent <strong id="focal"></strong></label>
+              <div class="lens-scale">
+                <input type="range" id="zoom" min="12" max="150" step="1">
+                <button id="fit" type="button">Fit frame</button>
+              </div>
+            </fieldset>
+          </form>
+          <a class="back" href="#preview">See preview ↑</a>
+        </div>
+      </div>
+      <div class="card" id="card">
+        <div class="row">
+          <h2>Shot card</h2>
+          <div class="actions"><button id="copy">Copy setup link</button><button id="save">Save PNG</button><button id="print">Print / PDF</button></div>
+        </div>
+        <p id="share-status" role="status"></p>
+        <label id="manual" hidden>Copy the setup link<input type="text" readonly id="manual-url"></label>
+        <div id="instructions">
+          <ol id="steps"></ol>
+          <dl id="details"></dl>
+        </div>
+        <p class="note">Use a clear, permitted spot. Keep everyone away from traffic and edges. Check both subjects for sharpness on your screen before packing up.</p>
+      </div>
+    </section>
+    <section id="method">
+      <h2>How the shot works</h2>
+      <div class="notes">
+        <article>
+          <h3>Size follows distance</h3>
+          <p>An 18 cm palm at 0.75 m and an 18 m tower at 75 m both give 0.24 when you divide size by distance. On the photo, the tower stands as tall as the hand is long. Move the hand twice as far from the lens and it looks half as wide.</p>
+          <p>Keep the phone or camera level. Measure horizontally from the lens to each subject. Face the prop’s edge towards the camera and centre the far subject above it.</p>
+        </article>
+        <article>
+          <h3>Line up the edges</h3>
+          <p>Measure all heights from the ground under the camera. Subtract lens height from the far base height. Multiply the difference by near distance divided by far distance, then add lens height. That gives the prop edge height. A negative angle points below horizontal.</p>
+          <p>Angle to each point = arctan of its height above the lens divided by its horizontal distance.</p>
+        </article>
+        <article>
+          <h3>Check the frame</h3>
+          <p>Zoom changes both subjects together. The model projects size × focal length ÷ distance onto a 36 × 24 mm landscape frame. Field of view = 2 × arctan(frame dimension ÷ twice the focal length).</p>
+          <p>Fit frame leaves at least 5% margin around the measured span and height. The artwork, scenery and other edges are illustrative. Phone crops, lens distortion and close focus can affect the result.</p>
+        </article>
+      </div>
+      <p class="links">Further reading
+        <a href="https://www.adobe.com/creativecloud/photography/discover/forced-perspective.html">Adobe’s composition tips</a>
+        <a href="https://16385.courses.cs.cmu.edu/fall2021content/lectures/10_cameras2/10_cameras2_slides.pdf#page=13">Carnegie Mellon’s camera geometry (PDF)</a>
+        <a href="https://www.edmundoptics.com/knowledge-center/application-notes/imaging/understanding-focal-length-and-field-of-view/">Edmund Optics on field of view</a>
+      </p>
+      <p>All scenes use invented measurements. Your entries stay in this tab. Sharing a setup link includes the scene, units and numbers in the link. No camera access or image upload is needed.</p>
     </section>
     <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
   </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+  <footer>
+    <span>By Jeffrey Dyer</span>
+    <a href="https://coolcode.ca/cameracabinet/">Camera Cabinet</a>
+    <a href="https://coolcode.ca/sciencearcade/">Science Arcade</a>
+    <a href="{{SOURCE_URL}}">Source &amp; instructions</a> {{ISSUE_LINK}}
+  </footer>
 </body>
 </html>
