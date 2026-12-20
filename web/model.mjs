@@ -18,7 +18,7 @@ export function reviewScenes(list){
   if(!Array.isArray(list) || !list.length) throw Error('Missing scenes');
   for(const s of list){
     if(typeof s.id!=='string' || !/^[a-z][a-z0-9-]*$/.test(s.id) || ids.has(s.id) ||
-       !['coast','hiker','tree','custom'].includes(s.art) ||
+       !['coast','hiker','tree','cone','bottle','spoon','custom'].includes(s.art) ||
        ['label','title','cue'].some(k=>typeof s[k]!=='string'||!s[k].trim()) || validate(s)){
       throw Error('Invalid or duplicate scene');
     }
@@ -92,4 +92,18 @@ export function parse(hash, list){
   }
   if(validate(state))return null;
   return {state,imperial:params.get('units')==='ft'};
+}
+
+// Solve each exercise using the same projection as the shot card, including the lens limit.
+export function puzzleAnswer(q,state){
+  const shot=project(state);
+  if(q.kind==='fit')return shot.fit;
+  if(q.kind==='width')return Math.round(9*state.near/(state.width/100));
+  if(q.kind==='contact'){
+    const fraction=state.near/state.far;
+    const eye=(q.target-fraction*state.base)/(1-fraction);
+    return Number((q.min+q.step*Math.round((eye-q.min)/q.step)).toPrecision(12));
+  }
+  if(q.key==='width')return Number((100*state.height*state.near/(state.far*q.target)).toPrecision(12));
+  return solve({...state,goal:q.target},q.key);
 }

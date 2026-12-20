@@ -1,6 +1,6 @@
 import {saveCard} from './card.mjs';
-import {bounds, fields, parse, project, reviewScenes, share, solve, unit, unitsPerDisplay, validate} from './model.mjs';
-import {scenes} from './config.mjs';
+import {bounds, fields, parse, project, puzzleAnswer, reviewScenes, share, solve, unit, unitsPerDisplay, validate} from './model.mjs';
+import {scenes,puzzles} from './config.mjs';
 
 const $=id=>document.getElementById(id);
 const write=(id,value)=>$(id).textContent=value;
@@ -9,7 +9,7 @@ const path=(id,d)=>$(id).setAttribute('d',d);
 const number=(x,places=2)=>String(+x.toFixed(places));
 const readable=x=>x!==0 && Math.abs(x)<.001 ? Number(x.toPrecision(3)).toString() : number(x,3);
 const labels={width:'Width',near:'Near distance',height:'Height',far:'Far distance',eye:'Lens height',base:'Far base',zoom:'Focal length',goal:'Target ratio'};
-const names={coast:['Palm length','Tower height'], hiker:['Mug diameter','Hiker height'],tree:['Book width','Tree height'],custom:['Prop width','Subject height']};
+const names={coast:['Palm length','Tower height'], hiker:['Mug diameter','Hiker height'],tree:['Book width','Tree height'],cone:['Cone width','Peak height'],bottle:['Mouth width','Tower height'],spoon:['Bowl width','Balloon height'],custom:['Prop width','Subject height']};
 let active, imperial=false, showingPlan=false;
 const value=(key,v=active[key])=>Number((v/unitsPerDisplay(key,imperial)).toPrecision(9));
 const measure=(key,v)=>readable(value(key,v))+' '+unit(key,imperial);
@@ -17,7 +17,194 @@ const metres=v=>measure('near',v);
 function angle(v){
   return Math.abs(v)<.005 ? 'Level' : number(v,2)+'°';
 }
+let task = null, freeState = null, shown = false;
+const completed = new Set();
+const planControl = document.querySelector('.range');
+const svgNS='http://www.w3.org/2000/svg';
+const sceneById=id=>scenes.find(s=>s.id===id);
+const backdrop=art=>art==='custom'?'coast':art;
+function swatch(scene){
+  const svg=document.createElementNS(svgNS,'svg');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('viewBox','0 0 900 600');
+  svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+  const use=(name,transform)=>{
+    const node=document.createElementNS(svgNS,'use');
+    node.setAttribute('href','#'+name);
+    if(transform)node.setAttribute('transform',transform);
+    svg.append(node);
+  };
+  use(backdrop(scene.art)+'-land');
+  use(scene.art+'-subject','translate(450 352) scale(3.1)');
+  use(scene.art+'-prop','translate(450 352) scale(3.1)');
+  return svg;
+}
+function setPuzzle(item){
+  if(!task)freeState={...active};
+  task=item;
+  shown=false;
+  closeReference();
+  view(false);
+  $('planner').classList.add('playing');
+  $('presets').querySelector('[data-preset="custom"]').hidden=true;
+  $('puzzle').hidden=$('taskcontrol').hidden=false;
+  document.querySelector('.settings').hidden=planControl.hidden=$('align').hidden=true;
+  write('mode-label','Choose a challenge');
+  write('challenges','Back to planner');
+  $('challenges').setAttribute('aria-pressed','true');
+  write('reset','Try again');
+  const index=puzzles.indexOf(task);
+  write('round','Challenge '+(index+1)+' of '+puzzles.length);
+  write('puzzle-title',task.title);
+  write('aim',task.brief+(task.kind==='contact'?' Its lip is '+metres(task.target)+' above the ground.':''));
+  write('clue',task.clue);
+  $('puzzle-hint').setAttribute('aria-expanded','false');
+  $('clue').hidden=true;
+  write('next',index===puzzles.length-1?'First challenge ↺':'Next challenge →');
+  $('safe-frame').setAttribute('visibility',task.kind==='fit'?'visible':'hidden');
+  const start={...sceneById(task.id),...task.start};
+  const slider=$('attempt');
+  slider.min=task.min;slider.max=task.max;slider.step=task.step;slider.value=start[task.key];
+  write('low',measure(task.key,task.min));
+  write('high',measure(task.key,task.max));
+  write('attempt-key',({far:'Hiker distance',width:'Spoon width',near:'Palm distance'})[task.key]||labels[task.key]);
+  select(start);
+}
+function leavePuzzle(keep){
+  if(!task)return;
+  const plan=keep?{...active}:freeState;
+  task=null;freeState=null;
+  $('planner').classList.remove('playing');
+  $('presets').querySelector('[data-preset="custom"]').hidden=false;
+  $('puzzle').hidden=$('taskcontrol').hidden=true;
+  document.querySelector('.settings').hidden=planControl.hidden=$('align').hidden=false;
+  write('mode-label','Choose a scene');
+  write('challenges','Try 6 challenges');
+  $('challenges').setAttribute('aria-pressed','false');
+  write('reset','Reset scene');
+  $('safe-frame').setAttribute('visibility','hidden');
+  view(false);select(plan);
+}
+function scorePuzzle(p){
+  if(!task)return;
+  const current=active[task.key], answer=puzzleAnswer(task,active);
+  const delta=answer-current;
+  const solved=Math.abs(delta)<task.step*.25;
+  const higher=delta>0;
+  const result=measure(task.key,current);
+  $('attempt').setAttribute('aria-valuetext',result);
+  write('attempt-value',result);
+  let score='';
+  if(task.kind==='width')score=number(p.spanX*100,2)+'% of the frame · ';
+  if(task.kind==='fit')score=number((1-p.topY)*100,2)+'% top margin · ';
+  if(task.kind==='ratio')score=readable(p.ratio)+'× · ';
+  if(task.kind==='contact')score='Edge at '+metres(p.contact)+' · ';
+  const tip={near:higher?'Move your hand farther away.':'Bring your hand closer.',
+    far:higher?'Move the hiker farther away.':'Bring the hiker closer.',
+    zoom:higher?'Zoom in.':'Zoom out.',eye:higher?'Raise the lens.':'Lower the lens.',
+    width:higher?'Choose a wider spoon.':'Try a narrower spoon.'};
+  if(solved&&!shown)completed.add(task.id);
+  write('signal',score+(solved?(shown?'Answer shown.':'You got it!'):tip[task.key]));
+  $('signal').classList.toggle('correct',solved);
+  $('solution').hidden=!solved;
+  $('reveal').disabled=solved;
+  write('summary',shown?'The setting is '+result+'.':'You found the setting at '+result+'.');
+  write('lesson',task.takeaway);
+  write('progress',completed.size===puzzles.length?'All six solved!':completed.size+' of '+puzzles.length+' solved');
+  for(const button of $('presets').children)button.classList.toggle('solved',completed.has(button.dataset.preset));
+}
+function changeAttempt(){
+  if(!task)return;
+  active[task.key]=$('attempt').valueAsNumber;
+  $(task.key).value=value(task.key);
+  render();
+}
+function puzzleInit(){
+  $('challenges').onclick=()=>{
+    if(task){leavePuzzle(false);return;}
+    if(validate(active)){warn('Correct the measurements or reset the scene first.');$('error').scrollIntoView({block:'center'});return;}
+    setPuzzle(puzzles.find(q=>q.id===active.id)||puzzles[0]);
+  };
+  $('attempt').oninput=changeAttempt;
+  $('next').onclick=()=>{
+    setPuzzle(puzzles[(puzzles.indexOf(task)+1)%puzzles.length]);
+    if(matchMedia('(max-width:810px)').matches)$('puzzle-title').scrollIntoView({block:'start'});
+  };
+  $('take').onclick=()=>{leavePuzzle(true);$('preview').scrollIntoView({block:'start'});};
+  $('reveal').onclick=()=>{
+    shown=true;
+    $('attempt').value=puzzleAnswer(task,active);
+    changeAttempt();
+  };
+  $('puzzle-hint').onclick=()=>{
+    $('clue').hidden=!$('clue').hidden;
+    $('puzzle-hint').setAttribute('aria-expanded',String(!$('clue').hidden));
+  };
+}
+
+let imageUrl='', referenceRequest=0;
+const defaultPhotoText=$('photo-note').textContent;
+function updateReference(){
+  const visible=!!imageUrl&&!showingPlan&&!$('photo-controls').hidden;
+  $('reference').hidden=!visible;
+  $('preview').classList.toggle('with-reference',visible);
+  $('preview').style.setProperty('--overlay',Number($('opacity').value)/100);
+  $('remove-photo').hidden=$('strength').hidden=!imageUrl;
+  write('pick-photo',imageUrl?'Change photo':'Choose a photo');
+}
+function removeReference(){
+  referenceRequest++;
+  if(imageUrl)URL.revokeObjectURL(imageUrl);
+  imageUrl='';
+  $('reference').removeAttribute('src');
+  $('opacity').value=65;
+  write('photo-note',defaultPhotoText);
+  updateReference();
+}
+function closeReference(){
+  removeReference();
+  $('photo-controls').hidden=true;
+  $('align').setAttribute('aria-pressed','false');
+}
+function photoInit(){
+  $('align').onclick=()=>{
+    if(!$('photo-controls').hidden){closeReference();return;}
+    $('align').setAttribute('aria-pressed','true');
+    $('photo-controls').hidden=false;
+    view(false);render();
+  };
+  $('remove-photo').onclick=removeReference;
+  $('pick-photo').onclick=()=>$('photo-file').click();
+  $('opacity').oninput=updateReference;
+  $('photo-file').onchange=async e=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file)return;
+    const request=++referenceRequest;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024){
+      write('photo-note','Choose a JPEG, PNG or WebP up to 20 MB.');return;
+    }
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();
+      img.src=url;
+      await img.decode();
+      if(request!==referenceRequest)return;
+      if(imageUrl)URL.revokeObjectURL(imageUrl);
+      imageUrl=url;
+      $('reference').src=url;
+      view(false);
+      write('photo-note','Local photo · centred 3:2 crop. Match the lens and horizon. The photo is excluded from setup links and saved diagrams.');
+    }catch{
+      if(request===referenceRequest)write('photo-note','Could not read that image. Try a smaller JPEG, PNG or WebP.');
+    }finally{
+      if(imageUrl!==url)URL.revokeObjectURL(url);
+    }
+  };
+}
+
 function drawPhoto(p) {
+  $('land').setAttribute('href','#'+backdrop(active.art)+'-land');
   const y=600*(1-p.bottomY), top=600*(1-p.topY);
   const width=900*p.spanX;
   const prop=$('scene-prop'), subject=$('scene-subject');
@@ -57,6 +244,7 @@ function view(plan){
     $(svg).toggleAttribute('hidden',!on);
   }
   $('guides').disabled=plan;
+  updateReference();
 }
 function fieldCard(p){
   const {width,height,eye,far,base,near,zoom}=active;
@@ -143,6 +331,7 @@ function render(adjust=true){
   drawPhoto(p);
   drawSide(p);
   fieldCard(p);
+  scorePuzzle(p);
 }
 
 function setInputs(){
@@ -156,8 +345,17 @@ function setInputs(){
 }
 function select(state){
   active={...state};
-  for(const b of $('presets').children)b.setAttribute('aria-pressed',String(b.dataset.preset===active.id));
+  const gallery=$('presets');
+  for(const b of gallery.children){
+    const chosen=b.dataset.preset===active.id;
+    b.setAttribute('aria-pressed',String(chosen));
+    if(chosen&&gallery.scrollWidth>gallery.clientWidth){
+      const offset=b.getBoundingClientRect().left-gallery.getBoundingClientRect().left;
+      gallery.scrollLeft+=offset-(gallery.clientWidth-b.offsetWidth)/2;
+    }
+  }
   write('shot-title',active.title);
+  write('shot-label',active.title);
   write('instruction',active.cue);
   const [prop,subject]=names[active.art];
   write('prop-name',prop);
@@ -168,10 +366,11 @@ function select(state){
 function openLink(){
   const parsed=parse(location.hash,scenes);
   if(parsed){
+    leavePuzzle(false);
     imperial=parsed.imperial;
     select(parsed.state);
   }else if(!active||location.hash.startsWith('#scene=')){
-    select(scenes[0]);
+    leavePuzzle(false);select(scenes[0]);
     if(location.hash.startsWith('#scene='))warn('This setup link is invalid. Showing the first example.');
   }
 }
@@ -188,13 +387,13 @@ function match(key){
 }
 
 function init(){
-  for(const [i,scene] of reviewScenes(scenes).entries()){
+  for(const scene of reviewScenes(scenes)){
     const button=document.createElement('button');
     button.dataset.preset=scene.id;
-    const index=document.createElement('span');
-    index.textContent=String(i+1).padStart(2,'0');
-    button.append(index,scene.label);
-    button.onclick=()=>{view(false);select(scene);};
+    const caption=document.createElement('span');
+    caption.textContent=scene.label;
+    button.append(swatch(scene),caption);
+    button.onclick=()=>{if(task){setPuzzle(puzzles.find(t=>t.id===scene.id));return;}view(false);select(scene);};
     $('presets').append(button);
   }
   $('camera').onclick=()=>{view(false);render();};
@@ -204,7 +403,7 @@ function init(){
     render();
   };
   $('measures').onsubmit=e=>e.preventDefault();
-  $('reset').onclick=()=>select(scenes.find(s=>s.id===active.id));
+  $('reset').onclick=()=>task?setPuzzle(task):select(scenes.find(s=>s.id===active.id));
   $('units').onclick=()=>{
     if(validate(active)){warn('Correct the measurements before changing units.');return;}
     imperial=!imperial;
@@ -232,14 +431,16 @@ function init(){
     render();
   };
   $('copy').onclick=async()=>{
-    const address=new URL(location.pathname,location.origin);
-    address.hash=share(active,imperial);
+    const fragment=share(active,imperial);
+    const local=location.protocol==='file:';
+    const target=local?fragment:new URL(location.pathname+fragment,location.origin).href;
     try{
-      await navigator.clipboard.writeText(address.href);
-      write('share-status','Setup link copied.');
+      await navigator.clipboard.writeText(target);
+      write('share-status',local?'Setup copied. Append the #scene fragment to this preview’s address to reopen it locally.':'Setup link copied.');
     }catch{
       $('manual').hidden=false;
-      $('manual-url').value=address.href;
+      $('manual-url').value=target;
+      if(local)write('share-status','Append this fragment to the preview’s address to reopen this setup.');
       $('manual-url').select();
     }
   };
@@ -257,9 +458,11 @@ function init(){
     }
   };
   $('print').onclick=()=>window.print();
+  if(location.protocol==='file:')write('copy','Copy setup');
+  puzzleInit();photoInit();
   window.addEventListener('hashchange',openLink);
-  openLink();
   $('planner').hidden=false;
+  openLink();
   $('loading').hidden=true;
 }
 try{

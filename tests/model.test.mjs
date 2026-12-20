@@ -100,3 +100,22 @@ test('the width spans both halves of a centred 36 mm frame with a 5% margin on e
     assert.equal(f,expected);
   }
 });
+
+import {puzzles} from '../web/config.mjs';
+import {puzzleAnswer} from '../web/model.mjs';
+test('all six challenges start unsolved and can be completed on the provided sliders',()=>{
+  assert.equal(puzzles.length,6);
+  for(const task of puzzles){
+    const state={...scenes.find(s=>s.id===task.id),...task.start};
+    const solution=puzzleAnswer(task,state);
+    assert.notEqual(solution,state[task.key]);
+    assert.ok(solution>=task.min&&solution<=task.max);
+    close((solution-task.min)/task.step,Math.round((solution-task.min)/task.step));
+    const p=project({...state,[task.key]:solution});
+    assert.ok(p.fits);
+    if(task.kind==='width')close(p.spanX,.25);
+    else if(task.kind==='contact')assert.ok(Math.abs(p.contact-task.target)<=task.step/2);
+    else if(task.kind==='fit')assert.equal(solution,p.fit);
+    else close(p.ratio,task.target);
+  }
+});

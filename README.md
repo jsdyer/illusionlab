@@ -2,11 +2,17 @@
 
 By Jeffrey Dyer
 
-[Plan a forced perspective photograph](https://coolcode.ca/illusionlab/) in a browser. Start with a lighthouse on a hand, a hiker in a mug or a tree on a book. Choose **Your own** for plain shapes and any subject sizes within the planning limits.
+[Plan a forced perspective photograph](https://coolcode.ca/illusionlab/) in a browser. Choose from six illustrated scenes, including a mountain on a cone, a city in a bottle and a balloon on a spoon. Choose **Your own** for plain shapes and any subject sizes within the planning limits.
 
 <!-- coolcode:guide -->
 Try the lighthouse at 75 m with an 18 cm hand 0.75 m from the lens. The tower appears as tall as the hand is long. Change the far distance to 150 m and the ratio falls to 0.5×. Select Move prop to get the original effect at 1.5 m. Switch to Side view to see where the two edges line up and save a PNG for the shoot.
 <!-- /coolcode:guide -->
+
+## Try the challenges
+
+Choose **Try 6 challenges**. Each exercise has one adjustable measurement, a hint and a live explanation. Try to match the target before revealing the answer. Select **Use in planner** to transfer your result and print the instructions. **Back to planner** restores the measurements you had when you entered the challenges. Solved exercises are tracked in memory until you reload the tab.
+
+Choose **Check photo** in the planner to compare a local JPEG, PNG or WebP (up to 20 MiB) with the illustration. Match the aspect ratio and lens for the closest comparison. The overlay centres the photograph in a 3:2 frame and crops excess edges. Adjust diagram opacity to inspect alignment. The photograph stays in this tab and is excluded from exported PNGs, setup links and printed shot cards. Remove it or close the comparison to release it.
 
 ## On location
 
@@ -39,7 +45,7 @@ The calculations and original vector scenes run locally. No camera, GPS, file up
 
 ## Expand or customize
 
-Append an object to the `scenes` array in [web/config.mjs](web/config.mjs), separating it from the previous one with a comma. Reuse the artwork key `coast`, `tree`, `hiker` or `custom`. Give each scene a unique lowercase ID. Preserve existing IDs for links. Width uses centimetres, zoom uses equivalent millimetres, goal is dimensionless and the other numbers are metres.
+Append an object to the `scenes` array in [web/config.mjs](web/config.mjs), separating it from the previous one with a comma. Reuse the artwork key `coast`, `tree`, `hiker`, `cone`, `bottle`, `spoon` or `custom`. Give each scene a unique lowercase ID. Preserve existing IDs for links. Width uses centimetres, zoom uses equivalent millimetres, goal is dimensionless and the other numbers are metres.
 
 ```js
 {id:'clock', label:'Clock', title:'Clock on a box', art:'custom',
@@ -56,6 +62,7 @@ python3 scripts/build.py
 python3 -m pip install -r tests/browser-requirements.txt
 python3 -m playwright install chromium
 python3 tests/browser_smoke.py
+python3 tests/challenge_smoke.py
 python3 -m http.server 8000 --directory dist
 ```
 
